@@ -4,8 +4,8 @@ import { normalizeAnalysis } from "./validate.js";
 import { UserError } from "./extract.js";
 
 // Tried in order. Set GEMINI_MODEL to force a specific one.
-const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"];
-const REQUEST_TIMEOUT_MS = 20000; // give up on a silent model after 20 seconds
+const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
+const REQUEST_TIMEOUT_MS = 40000; // give up on a silent model after 40 seconds
 
 const isModelMissing = (err) =>
   err?.status === 404 || /not found|not supported|is not found/i.test(String(err?.message));
@@ -48,6 +48,7 @@ export async function analyzeWithGemini({ resumeText, jobDescription }) {
         return normalizeAnalysis(JSON.parse(text));
       } catch (err) {
         lastError = err;
+        console.error(`[gemini] model=${model} attempt=${attempt} status=${err?.status} timedOut=${!!err?.timedOut} message=${String(err?.message).slice(0, 300)}`);
         if (isModelMissing(err) || err?.timedOut) break; // try the next model
         if (isOverloaded(err)) {
           if (attempt === 1) await sleep(1500);
