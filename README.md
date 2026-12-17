@@ -2,7 +2,7 @@
 
 Upload a resume (PDF, DOCX or TXT) and get an AI-generated score, strengths, weaknesses, matched and missing keywords, and specific edits to make. Optionally paste a job description to see how well the resume fits it.
 
-**Live demo:** _add your Vercel link here after deploying_
+**Live demo:**https://resume-analyzer-kappa-blush.vercel.app
 
 ![Resume Analyzer example result](screenshot.png)
 
