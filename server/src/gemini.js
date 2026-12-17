@@ -5,7 +5,8 @@ import { UserError } from "./extract.js";
 
 // Tried in order. Set GEMINI_MODEL to force a specific one.
 const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"];
-const REQUEST_TIMEOUT_MS = 40000; // give up on a silent model after 40 seconds
+const MAX_ATTEMPTS = 5; // retries when Google says the model is busy
+const REQUEST_TIMEOUT_MS = 30000; // give up on a silent model after 30 seconds
 
 const isModelMissing = (err) =>
   err?.status === 404 || /not found|not supported|is not found/i.test(String(err?.message));
@@ -34,7 +35,7 @@ export async function analyzeWithGemini({ resumeText, jobDescription }) {
   let lastError;
   for (const model of models) {
     // Try each model twice if Google says it is overloaded, then move on to the next model.
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       try {
         const res = await withTimeout(
           ai.models.generateContent({
@@ -51,7 +52,7 @@ export async function analyzeWithGemini({ resumeText, jobDescription }) {
         console.error(`[gemini] model=${model} attempt=${attempt} status=${err?.status} timedOut=${!!err?.timedOut} message=${String(err?.message).slice(0, 300)}`);
         if (isModelMissing(err) || err?.timedOut) break; // try the next model
         if (isOverloaded(err)) {
-          if (attempt === 1) await sleep(1500);
+          if (attempt < MAX_ATTEMPTS) await sleep(attempt * 2500);
           continue; // retry, then fall through to the next model
         }
         if (err?.status === 429) throw new UserError("AI is busy right now (rate limit). Try again in a minute.", 429);
